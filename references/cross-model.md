@@ -1,0 +1,45 @@
+# Cross-Model Adversarial Review (Cross-Model Runner)
+
+Use ONLY when the user explicitly requests `cross` or names another reviewer agent/model. Works with any review mode (`feature`, `project`, or `change`).
+
+## 1. Select & Pin Different Active Model Family
+Select by **active model family**, not wrapper CLI name, or honor the agent/model explicitly named by the user:
+- **Default pairing (when unspecified)**: GPT-family -> **Claude runner** (preferring flagship Claude, else Gemini); non-GPT (Claude / Gemini / DeepSeek) -> **Codex runner** (flagship GPT).
+- **Explicit pinning**: Inspect the target CLI's active config or model catalog and explicitly pin `--model` / `-m` to the strongest reasoning flagship from the opposite family (avoid lightweight `flash`/`mini`/`lite` variants) so defaults never route back to the same family or a weak model.
+- **Sandbox constraint**: Never substitute writable wrappers lacking read-only enforcement (e.g., `agy -p`); use a read-only runner or OS-level read-only sandbox (or gateway-backed `--model` routing via the restricted Claude runner below when targeting Gemini/Claude).
+
+## 2. Build Safe Self-Contained Prompt
+Create `SPEC_FILE=$(mktemp "${TMPDIR:-/tmp}/strict-review.XXXXXX")`.
+- **Synchronous runs (Claude / Codex)**: register `trap 'rm -f "$SPEC_FILE"' EXIT` immediately after `mktemp` (and include any temporary `SCREENSHOT_DIR` in the same `trap`) so sensitive diffs/code/screenshots never linger in `/tmp` on error, timeout, or interrupt.
+- **Async runs (Orca)**: do **NOT** delete `$SPEC_FILE` immediately after dispatch (would race with the worker reading `--spec-file`); remove it on `worker_done` **and** explicitly clean it up if dispatch fails, times out (`agent_readiness`), or is aborted.
+
+Include ONLY:
+- Read-only reviewer constraint ("Do NOT modify any files.")
+- Active review mode (`feature` | `project` | `change`) and its mode-specific scope packet:
+  - `feature`: Feature Map, expected behavior anchors (or "no spec found"), assigned flow/slice, and focus areas
+  - `project`: Architecture Summary, depth tier (`quick`/`deep`), selected 1–3 end-to-end user journeys, reviewer role (`subsystem owner` / `journey owner` / `cross-cutting sweep`), assigned scope, and explicit exclusions
+  - `change`: `Baseline` (resolved `<base>` / `<tip>` and exact diff/PR command), exact diff/stat/log output (pre-injected for runners without Bash access), **explicit untracked file list/contents**, supporting signals, and 1–2 line factual goal (omit authoring justifications)
+- Attached screenshot paths (if `ui`)
+- Full contents of [review-rubric.md](./review-rubric.md) plus the active mode playbook (`feature-review.md` / `project-review.md` / `change-review.md`)
+- A reminder that the reviewer returns **internal findings + Coverage + mode-specific internal additions only** (resolved Feature Map node statuses for `feature`; internal Risk Profile with `file:line` evidence for `project`); the parent session rewrites them through [user-report-format.md](./user-report-format.md)
+
+**Never inline-quote prompts containing diffs or code in shell commands.** Pass via `$SPEC_FILE`/stdin so quotes, `$()`, and backticks stay inert.
+
+## 3. Preflight & Dispatch (No Silent Fallback)
+Before invoking, check `which <cli>` and run a token-free readiness check: `--version` plus auth/gateway reachability (`codex login status` for ChatGPT-backed Codex; `claude auth status` or a quick HTTP check on configured `ANTHROPIC_BASE_URL` / `openai_base_url` when custom gateways are set). **If missing, unreachable, unauthenticated, timed out, or errored, report the exact failure and let the user choose**—never fall back silently to single-model review.
+
+Lightest read-only, non-persistent runners:
+- **Claude** (strictly read-only tools — do **NOT** grant `Bash(git:*)` or `Bash(rg:*)` under `dontAsk` without an OS-level read-only sandbox, since `git` allows mutating commands / `-c alias` shell execution and `rg --pre` allows arbitrary command execution; pre-inject git diff/stat/log outputs into `$SPEC_FILE` instead):
+  ```bash
+  claude -p --no-session-persistence --strict-mcp-config --disable-slash-commands \
+    --settings '{"disableAllHooks":true}' --model <target-model> \
+    --permission-mode dontAsk --disallowedTools Bash,Edit,Write,NotebookEdit \
+    --allowedTools "Read,Grep,Glob" < "$SPEC_FILE"
+  ```
+  *(Add `--add-dir <repo>` for named downstream repos outside cwd. For `ui` screenshots, save them into a dedicated `SCREENSHOT_DIR=$(mktemp -d)`, pass `--add-dir "$SCREENSHOT_DIR"`—never `--add-dir /tmp`—and remove `$SCREENSHOT_DIR` in the cleanup `trap`.)*
+- **Codex**:
+  ```bash
+  codex exec -s read-only --ephemeral -m <target-model> - < "$SPEC_FILE"
+  ```
+  *(Add `-i <screenshot>...` when attaching `ui` screenshots, and `--skip-git-repo-check` when outside a Git repo.)*
+- **Orca (optional fallback only when inside Orca and tracked pane desired)**: Resolve `ORCA` per the `orchestration` skill (`ORCA_CLI_COMMAND` -> `orca`). Because `--worktree current` has **no OS read-only sandbox**, require either an isolated worktree or explicit user confirmation before dispatching against the live working tree; pass `--spec-file "$SPEC_FILE"`, **end your turn** so Orca wakes you with `worker_done` (never poll or auto-retry on `agent_readiness` timeout), and remove `$SPEC_FILE` upon `worker_done` or on timeout/failure cleanup.

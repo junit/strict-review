@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shell syntax check
+        run: bash -n manage.sh tests/manage.test.sh
+
+      - name: ShellCheck
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == "macOS" ]]; then
+              brew install shellcheck
+            else
+              sudo apt-get update && sudo apt-get install -y shellcheck
+            fi
+          fi
+          shellcheck manage.sh tests/manage.test.sh
+
+      - name: Run manage.sh test suite
+        run: bash tests/manage.test.sh
+
+      - name: Validate skill metadata and Markdown links
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          root = pathlib.Path(".").resolve()
+          errors = []
+
+          skill_md = (root / "SKILL.md").read_text(encoding="utf-8")
+          if not re.search(r"(?m)^name:\s*strict-review\s*$", skill_md):
+              errors.append("SKILL.md missing frontmatter 'name: strict-review'")
+          if not re.search(r"(?m)^disable-model-invocation:\s*true\s*$", skill_md):
+              errors.append("SKILL.md missing frontmatter 'disable-model-invocation: true'")
+
+          openai_yaml = (root / "agents/openai.yaml").read_text(encoding="utf-8")
+          if not re.search(r"(?m)^\s*allow_implicit_invocation:\s*false\s*$", openai_yaml):
+              errors.append("agents/openai.yaml missing 'allow_implicit_invocation: false'")
+
+          link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+          md_files = list(root.glob("*.md")) + list((root / "references").glob("*.md"))
+          for md_file in sorted(md_files):
+              text = md_file.read_text(encoding="utf-8")
+              # Strip fenced code blocks before scanning links
+              text = re.sub(r"```.*?```", "", text, flags=re.S)
+              for raw_target in link_re.findall(text):
+                  target = raw_target.strip()
+                  if target.startswith(("http://", "https://", "mailto:", "#")):
+                      continue
+                  target_path = target.split("#", 1)[0]
+                  if not target_path:
+                      continue
+                  resolved = (md_file.parent / target_path).resolve()
+                  if not resolved.exists():
+                      errors.append(f"Broken link in {md_file.relative_to(root)}: {raw_target}")
+
+          if errors:
+              for err in errors:
+                  print(f"[ERROR] {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"[OK] Validated skill metadata and links across {len(md_files)} Markdown files")
+          PY

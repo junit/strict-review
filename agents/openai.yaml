@@ -1,0 +1,5 @@
+interface:
+  display_name: "Strict Review"
+  short_description: "Manual feature, project & change code audit"
+policy:
+  allow_implicit_invocation: false
