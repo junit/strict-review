@@ -27,6 +27,7 @@ Keep the single-ownership structure across files intact instead of duplicating r
 Run the test suite and lint checks locally:
 
 ```bash
+# On macOS, use /bin/bash for the first two commands to test stock Bash 3.2 directly
 bash -n manage.sh tests/manage.test.sh
 bash tests/manage.test.sh
 shellcheck manage.sh tests/manage.test.sh

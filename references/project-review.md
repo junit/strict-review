@@ -59,4 +59,4 @@ Dimensions (one row each): Architecture, Correctness, Security, Data & State, Pe
 
 ## 6. Closing Action
 
-`project` mode is **strictly read-only**—never bulk-edit files in the same turn. Use the `project`-mode closing prompt from [user-report-format.md](./user-report-format.md).
+The `project` audit itself is **strictly read-only**—never edit files during review and never offer an unrestricted repo-wide `all` bulk-edit shortcut. Use the `project`-mode closing prompt from [user-report-format.md](./user-report-format.md); if the user explicitly approves targeted follow-up fixes by ID or `p0`, apply them strictly under the shared post-approval edit guardrails in [SKILL.md](../SKILL.md) (including dirty-working-tree checks, external-contract deletion protection, and incremental batching for `4+` fixes).

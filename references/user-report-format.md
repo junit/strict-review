@@ -127,20 +127,22 @@ Always match the user's active report language (Chinese or English). Render the 
       - `checklist` — export the open product questions
       ```
   - When `P2`-only, `DEBT`-only, or clean pass (no `P0`/`P1`/`ARCH`/`SPEC`): `P2`-only -> offer applying explicit IDs (e.g., `apply P2-1`); `DEBT`-only / clean pass -> close with a concise one-line status note (no edit menu needed).
-- **`project` mode** (strictly read-only; never bulk-edit in the same turn; on clean pass with no roadmap/SPEC items, close with a concise read-only status line instead of inapplicable menu items; in `--terse`, reference findings/priorities rather than an omitted roadmap):
+- **`project` mode** (read-only audit; never offer unrestricted repo-wide `all`; omit `fix P0-1, P1-2` / `p0` when no confirmed `P0`/`P1` exist; omit `confirm SPEC-1` when no `SPEC` findings exist; on clean pass with no roadmap/SPEC items, close with a concise read-only status line instead of inapplicable menu items; in `--terse`, reference findings/priorities rather than an omitted roadmap):
   - Chinese:
     ```markdown
     **下一步你可以直接回复（本次为只读体检，未改动任何文件）：**
+    - `fix P0-1, P1-2`（或 `p0`）— 按明确编号或只修已确认阻断项，分批定向修复并验证（不提供整仓一键 `all`）
     - `/strict-review feature <热点模块>` — 针对某个高风险模块做端到端深挖
     - `checklist` — 将选定的路线图条目导出为可执行整改清单
-    - `confirm SPEC-1: <预期规则>` — 锁定待确认业务预期，纳入后续核查与清单
+    - `confirm SPEC-1: <预期规则>` — 锁定待确认业务预期后再决定是否修改（仅报告含 `SPEC` 时保留，否则省略）
     ```
   - English:
     ```markdown
     **Next steps (read-only audit; no files were modified):**
+    - `fix P0-1, P1-2` (or `p0`) — apply targeted fixes by explicit ID or confirmed blockers only, batched with verification (no unrestricted repo-wide `all`)
     - `/strict-review feature <hotspot>` — drill into any top hotspot end-to-end
     - `checklist` — turn selected roadmap items into an actionable remediation checklist
-    - `confirm SPEC-1: <expected rule>` — lock product expectations into follow-up reviews or the checklist
+    - `confirm SPEC-1: <expected rule>` — lock product expectations before any edit (include ONLY when `SPEC` findings exist)
     ```
 
 ## Chinese Template
