@@ -10,7 +10,7 @@ description: >-
 
 # Strict Review
 
-Perform an architecture-first audit across **design, implementation, functional logic, concurrency/resilience, data structures, algorithms, rollout/observability, UI/UX, and unjustified code bloat**—with explicit coverage accounting and falsification gates. Never judge code in isolation or rubber-stamp reviewer findings.
+Look past "works on the surface" illusions from the perspectives of **real users** (end users, API/CLI callers, operators) and **frontline operations** (on-call engineers, maintainers). Perform a strictly read-only, architecture-first audit to uncover all structural flaws that break **actual correctness**, create **usage or governance friction**, or **drag down system evolution**—across functional logic, state/concurrency/resilience, data structures/algorithms, frontline operability/governance, real-user experience (UI/API/CLI), and unjustified bloat—with explicit coverage accounting and falsification gates. Never judge code in isolation or rubber-stamp reviewer findings.
 
 Single-ownership contract across files:
 - `SKILL.md` (this file) — routing, orchestration, dispatch, and shared post-approval edit guardrails.

@@ -20,10 +20,11 @@ Generic "review my code" prompts tend to nitpick style, miss cross-layer bugs, h
 `strict-review` enforces a structured audit pipeline:
 
 - **Manual-only safety**: Configured with `disable-model-invocation: true` (`SKILL.md`) and `allow_implicit_invocation: false` (`agents/openai.yaml`) so it never hijacks regular coding turns.
+- **Read-only, real-user & frontline-ops stance**: Looks past "works on the surface" illusions from the perspectives of real users and on-call engineers to uncover defects that break actual correctness, create usage or governance friction, or structurally drag down evolution.
 - **Clean-context, read-only review**: Spawns read-only reviewer subagents with no authoring history—or optionally dispatches an opposite model family (`--cross`) in a read-only runner with preflight checks and no silent fallback.
 - **4-phase, 4-lens MECE rubric**:
   1. **Architectural & Contract Baseline** — trace callers, contracts, ADRs, and sibling precedents before judging lines.
-  2. **Four Orthogonal Lenses** — (1) Correctness, State, Resilience & Security; (2) Architecture, Data Models, Algorithms & Rollout Safety; (3) Necessity, Dead Code & Verification Quality; (4) Code Clarity & Human-Centered UI/UX.
+  2. **Four Orthogonal Lenses** — (1) Correctness, State, Resilience & Security; (2) Architecture, Data Models, Algorithms, Operability & Governance; (3) Necessity, Illusion-of-Working & Verification Quality; (4) Code Clarity & Real-User Friction (UI, API, CLI & Workflows).
   3. **Peer Sweep** — search sibling modules for systemic issues while keeping untouched pre-existing locations isolated in `DEBT`.
   4. **Falsification Gate** — actively try to disprove every candidate defect; tag findings as static-trace verified, runtime verified, or needs runtime check (unverified findings can never be rated `P0`); separate unconfirmed business rules (`SPEC`) from clear technical bugs.
 - **Mandatory Plain-Language Rewrite Gate**: Internal evidence stays internal. User-facing reports lead with a conclusion card, a 5-second overview table, concise 3-layer finding blocks, and an honest `Coverage` footer (in Chinese or English, matching your language).

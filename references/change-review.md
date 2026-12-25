@@ -36,7 +36,7 @@ Use when auditing staged changes, working-tree changes, a commit, a branch range
 
 Apply all 4 phases and 4 lenses in [review-rubric.md](./review-rubric.md), with diff-specific discipline:
 - Formulate the expected contract shape **before judging hunks or diff lines**.
-- Check **unjustified bloat** introduced by the change (unreferenced compatibility shims, pass-through wrappers, speculative abstractions, symptom workarounds).
+- Check **unjustified bloat & symptom-patch accretion** introduced by the change (unreferenced compatibility shims, collapsible pass-through wrappers, speculative abstractions, or new band-aids/special-case workarounds piled onto an already-flawed core—when the diff itself is patching around a broken design, raise `ARCH` to fix the core instead of merely polishing the workaround).
 - In **Phase 3 (Peer Sweep)**: keep only **contract-impacted or newly introduced** siblings in P0/P1; put untouched historical locations into `DEBT` (pre-existing, out-of-scope) so they are never mixed into diff edits.
 
 ## 4. Closing Action

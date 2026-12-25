@@ -25,7 +25,7 @@ Produce a concise **Architecture Summary** (shared with all subagents):
 Define explicit scope before dispatching reviewers (avoid arbitrary percentage sampling):
 1. **Tier 1 (Must cover)**: entrypoints, auth/security boundaries, core data-mutation/business paths, and high-churn hotspots.
 2. **Tier 2 (Cover in `deep` or within budget)**: secondary subsystems, background jobs, integration adapters, test infrastructure, build/release config.
-3. **Explicitly Excluded**: vendor/generated code, archived modules, low-churn leaf utilities, or out-of-budget subsystems—every exclusion MUST be logged under `Coverage` with its reason.
+3. **Explicitly Excluded**: vendor/generated code, archived modules, or out-of-budget subsystems—every exclusion MUST be logged under `Coverage` with its reason. Low-churn/cold areas may be skipped for deep line-by-line review, but MUST still undergo the lightweight reachability & deletability sweep below so dead or bloated cold zones are not blindly hidden.
 
 ## 4. Parallel Subsystem, End-to-End Journey & Cross-Cutting Audit
 
@@ -34,10 +34,12 @@ Cap concurrent subagents (default **max 4–5 concurrent reviewers**; batch larg
 - **End-to-end journey reviewer(s)**: trace the selected 1–3 critical user journeys across subsystem seams so cross-module contract/state bugs are owned explicitly.
 - **Cross-cutting sweep** (dedicated subagent, or folded into reconciliation for small repos):
   - Auth & authorization enforcement
-  - Configuration, secrets & environment wiring
-  - Logging, observability & PII exposure
+  - Configuration, secrets, pre-flight validation & safe defaults
+  - Diagnostics, observability, sensitive-action accountability (where applicable) & PII exposure
   - Data consistency, transactions & migrations
-  - Error handling & resilience bounds
+  - Error handling, resilience bounds, runtime lifecycle & operational recovery
+  - Single source of truth, real-user contract consistency & doc-to-code drift (UI, API, CLI)
+  - Reachability, deletability & bloat mass (entrypoint-outward dead/test-only islands, collapsible indirection layers, superseded duplicate capabilities, and high-churn symptom-patch magnets)
   - Test health & CI/release safety
 
 ## 5. Evidence-Backed Risk Rating Scale

@@ -37,6 +37,7 @@ Apply all 4 lenses in [review-rubric.md](./review-rubric.md), paying extra atten
 - **Cross-layer & multi-state consistency**: frontend/backend contract drift, multi-view or multi-tab sync, stale cache or timezone/session boundary mismatches.
 - **State machine & failure degradation**: incomplete states (`loading`/`empty`/`error`/partial data), race conditions, retry/timeout behavior when `external` nodes fail.
 - **Invariant test coverage**: whether existing tests actually lock down critical business invariants and failure boundaries (not just happy-path mocks).
+- **Real-user & frontline-ops friction**: clear single place to act/configure (no fragmented controls), non-over-engineered task continuity (preserving user input on failure, double-submit protection, actionable errors), frontline diagnosability (root-cause preservation, contextual IDs), and safe recovery/replay on partial failure.
 - **Spec ambiguity vs. technical bugs**: emit `SPEC-<n>` ONLY when a business/product rule is unconfirmed; clear technical invariant violations (crashes, `NaN`, data loss, race conditions, security flaws) remain `P0`/`P1` even without a PRD.
 
 ## 6. Internal Evidence & User Output Mapping

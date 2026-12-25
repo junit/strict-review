@@ -4,6 +4,8 @@ Audit ONLY the assigned target scope and its connected architecture. Do NOT modi
 Verify all file paths, callers, and data flows directly in the repository.
 Mode-specific discovery, partitioning, and closing rules live in [feature-review.md](./feature-review.md), [project-review.md](./project-review.md), and [change-review.md](./change-review.md).
 
+**Audit Stance**: Adopt the perspective of **real users** (end users, callers, operators) and **frontline operations**: look past "works on the happy path" illusions to surface defects that break actual correctness, create usage or governance friction, or structurally drag down evolution.
+
 ## Phase 1: Architectural & Contract Baseline (Mandatory Before Judging Code)
 
 1. **Callers & Bidirectional Compatibility**: Trace entry points, callers, and producers (`rg` / symbol refs, including named downstream repos). Verify both directions: (a) existing callers and contracts behave safely, and (b) related business paths are handled consistently across flows/views/modes.
@@ -12,23 +14,27 @@ Mode-specific discovery, partitioning, and closing rules live in [feature-review
 ## Phase 2: Four Orthogonal Audit Lenses (MECE)
 
 ### 1. Correctness, State, Resilience & Security
-- **Logic & Root Cause**: Functional completeness, root-cause fixes vs. symptom workarounds, contract parameters/flags affecting persisted state (never downgrade ignored contract inputs to style), boundaries (null/empty/zero/off-by-one/timezone/session/encoding), and unhandled/swallowed errors.
-- **State, Concurrency & Idempotency**: Async ordering/stale overwrites, mixed clock sources (app vs. DB), cache/credential version desync, cross-view/cross-layer state drift, non-atomic transaction side effects, resource leaks on failures, and **idempotency/replay safety** on mutations, retries, jobs, or consumers.
-- **Resilience & Security**: Missing timeouts, unbounded retries/queues/caches/unpaginated loads, untrusted/bloated dependencies, hardcoded secrets/PII leaks, SQL/shell interpolation, path traversal, XSS, and missing auth/authorization.
+- **Logic & Root Cause**: Functional completeness, root-cause fixes vs. symptom workarounds, silent false-success or no-op writes (reporting success while failing to persist or corrupting state), ignored contract inputs/flags, client-only validation without boundary enforcement, stale read-after-write visibility, edge boundaries (null/empty/zero/off-by-one/timezone/session/encoding), and swallowed errors.
+- **State, Concurrency & Idempotency**: Async ordering/stale overwrites, mixed clock sources, cache/credential desync, cross-layer state drift, non-atomic transaction side effects, resource leaks on failure, and **idempotency/replay safety** on mutations, retries, jobs, or consumers.
+- **Resilience & Security**: Missing timeouts, unbounded retries/queues/caches/loads, unsafe production defaults, missing accountability on sensitive mutations where governance requires it, untrusted/bloated deps, hardcoded secrets/PII leaks, injection/path traversal/XSS, and missing auth/authorization.
 
-### 2. Architecture, Data Models, Algorithms & Rollout Safety
-- **Design & Responsibility Placement**: Clean module boundaries and appropriate patterns—flag compensating wrapper layers or speculative abstractions (triggering a **structural refactor** recommendation when piled onto flawed cores) **and** missing abstraction (rule duplication scattered across files) or domain logic leaking into UI/controllers.
-- **Data Structures & Algorithms**: Container/representation fit for access patterns, time/space complexity, hidden `O(N^2)` loops, N+1 queries, unnecessary full copies/sorts.
-- **Rollout, Migration & Observability**: Schema/cache evolution, zero-downtime rolling-deploy compatibility, lock-heavy migrations, rollback safety, hardcoded business enums/thresholds or unwired env/packaging flags, and diagnostic logging on failure paths (contextual IDs present, no silent failures, no secret/PII logging).
+### 2. Architecture, Data Models, Algorithms, Operability & Governance
+- **Design & Core Integrity**: Clean module boundaries without domain logic leaking into UI/controllers. Flag **symptom-patch accretion** (compensating wrappers, accumulating special-case branches, post-hoc resync/timing hacks masking a flawed core -> `ARCH`), speculative or wrong/leaky abstractions (indirection or mode-branching that complicates callers), and internal maintainer footguns (hidden side effects, fragile implicit ordering, shotgun surgery).
+- **Single Source of Truth**: Flag fragmented control surfaces, split sources of truth, and duplicate competing entrypoints where the same rule, setting, or capability behaves inconsistently across paths so users or maintainers cannot tell what is authoritative.
+- **Data Structures & Algorithms**: Container/representation fit, time/space complexity, hidden `O(N^2)` loops, N+1 queries, unnecessary full copies/sorts.
+- **Rollout, Lifecycle & Recovery**: Schema/cache evolution, zero-downtime compatibility, lock-heavy migrations, rollback safety, safe lifecycle transitions (e.g., draining/checkpoints for stateful or long-running processes), and operational recoverability (halt, degrade, or safely replay/remediate partial failures).
+- **Governance, Config & Diagnostics**: Pre-flight/fail-fast validation of required config and safe defaults, unwired flags, hardcoded business rules or environment/deployment assumptions (paths, hosts, tenants, thresholds), env drift, and frontline diagnosability (preserve root causes, contextual IDs, low-noise severity, no secret/PII logging).
 
-### 3. Necessity, Dead Code & Verification Quality
-- **Unjustified Bloat & Fallback Stubs**: Unreferenced backward-compatibility shims, unreachable internal edge guards, production silent fallback stubs (`catch { return dummyData }`, `x ?? HARDCODED_FALLBACK`), and pass-through wrappers.
-- **Caller Proof & Contract Guardrail**: For deletion/dead-code claims, report `Callers found` across naming/serialization/config variants (`snake_case`/`camelCase`, serialization aliases, config keys, migrations). Never mark public APIs, SDK exports, persisted schemas, or reflection/hook entrypoints `Safe to delete: YES` from repo search alone—mark `Needs human check (external contract)`.
-- **Test Signal Reality**: Verify target behavior and critical invariants have tests covering negative/failure/boundary cases rather than happy-path-only assertions or tautological mocks that mock out the unit under test.
+### 3. Necessity, Illusion-of-Working & Verification Quality
+- **Reachability & Deletable Code**: Trace from live entrypoints outward to surface unreachable islands, **test-only subtrees** (tests only, zero live production callers), dead/retired flag branches, obsolete legacy or unreferenced speculative/zombie features (no active or foreseeable value), redundant parallel paths, unreachable internal guards, and unused/dangling references (imports, bindings, registrations).
+- **Indirection Collapse & Illusion-of-Working**: Apply the **indirection collapse test**—flag ceremony layers (1-impl interfaces, pass-through wrappers/facades/mappers, 1-caller generic frameworks) removable/inlineable without losing any business rule, security boundary, or invariant. Catch production silent fallback stubs (`catch { return dummyData }`, `x ?? HARDCODED_FALLBACK`), unwired/no-op handlers, and doc/help/UI-copy drift contradicting code.
+- **Caller Proof & Contract Guardrail**: For deletion claims, report `Callers found` across naming/serialization/config variants (`snake_case`/`camelCase`, aliases, config keys, migrations); test-only refs do **not** keep dead internal code alive. Never mark public APIs, SDK exports, persisted schemas, or reflection/hook/plugin entrypoints `Safe to delete: YES` from repo search alone—mark `Needs human check (external contract)`.
+- **Test Signal Reality**: Verify critical invariants have negative/failure/boundary tests rather than happy-path-only assertions or tautological mocks that mock out the real contract seam or unit under test.
 
-### 4. Code Clarity & Human-Centered UI/UX
-- **Code**: Concise control flow; remove restating *what* comments (keep non-obvious *why* only), pointless single-use micro-helpers, redundant intermediates, and duplicated blocks.
-- **UI/UX (when UI/view/layout/styling files are in scope)**: Alignment with sibling views and project design guidelines; low cognitive-load interaction; complete states (`loading`, `empty`, `error`, overflow, keyboard/focus/contrast accessibility); clean visual hierarchy free of decorative UI clutter.
+### 4. Code Clarity & Real-User Friction (UI, API, CLI & Workflows)
+- **Code**: Concise control flow; remove restating *what* comments (keep non-obvious *why*), pointless single-use micro-helpers, redundant intermediates, and duplicated blocks.
+- **UI/UX (when UI/view/layout/styling files are in scope)**: Sibling/guideline alignment; low cognitive-load, non-over-engineered workflows (no gratuitous steps or interactions fighting user mental models); complete states (`loading`/`empty`/`error`/overflow/a11y); end-to-end task continuity (preserve input on failure/refresh, double-submit protection, honest partial-failure feedback); clean visual hierarchy.
+- **Caller, CLI & Operator Experience (public interfaces, APIs, CLIs, configs, skills)**: Actionable errors guiding recovery (no opaque failures or raw dumps), intuitive non-over-engineered parameters/defaults, guardrails for destructive actions (e.g., confirmation/dry-run where warranted), and consistent sibling contracts.
 
 ## Phase 3: Peer Sweep (Detect Missed Siblings)
 
@@ -42,6 +48,7 @@ For every systemic defect found (e.g., missing mode adaptation, idempotency gap,
 Before outputting any defect, actively try to **disprove** it against upstream guards, callers, specs, or runtime evidence:
 - **Execution-point trace**: Trace security/auth claims to the actual enforcement layer (middleware, filter, interceptor), not just input-receiving endpoints.
 - **No framework guessing**: Verify framework/ORM/transaction/annotation behavior against repo source, config, or official docs—never rely on memory alone.
+- **Scope-fit & signal discipline**: Only flag gaps that genuinely apply to the target's actual runtime model, users, and deployment context—drop textbook checklist items (e.g., graceful shutdown on a pure library, audit logs on a local script) and distinguish real hardcoding or competing entrypoints from reasonable local constants or intentional adapters. Prioritize severe correctness, structural, and high-friction defects; never pad reports with low-value nitpicks just to cover every lens.
 - **Spec-ambiguity boundary** (especially in `feature`/`project` modes): Emit `SPEC-<n>` **ONLY** when a business/product rule is unconfirmed by PRD/ADR/comments/tests. Never downgrade clear technical invariant violations (crashes, null dereferences, `NaN`/data corruption, data loss, race conditions, injection/auth bypass) to `SPEC` just because no PRD exists.
 
 Drop disproven guesses. Tag remaining findings:
@@ -53,11 +60,11 @@ Drop disproven guesses. Tag remaining findings:
 
 ## Severity Key & Internal Findings Schema
 
-- **P0 (Must Fix)**: Confirmed (`[Verified: static-trace]` or `[Verified: runtime]` ONLY) correctness/logic bugs, ignored contract flags, concurrency/idempotency gaps, missing resilience bounds, unsafe migrations, security/PII issues, `O(N^2)`/N+1 on hot paths, production fallback stubs.
-- **P1 (Should Fix / Simplify)**: Structural bloat, unreferenced compat shims, missing failure observability, missing negative/regression tests, tautological test mocks, broken/inconsistent UI states, high-friction UX, or unverified high-impact suspects tagged `[Needs Runtime Check]`.
+- **P0 (Must Fix)**: Confirmed (`[Verified: static-trace]` or `[Verified: runtime]` ONLY) defects directly breaking correctness or data integrity (incl. silent false-success, ignored contract inputs, concurrency/idempotency bugs, production fallback stubs), security/PII, hot-path scalability (`O(N^2)`/N+1, missing resilience bounds), unsafe migrations, or severe frontline operational hazards causing production blindness, in-flight data/task loss, or outage/exposure.
+- **P1 (Should Fix / Simplify)**: Material structural bloat, deletable dead/zombie code or unreferenced shims, fragmented/duplicate paths, real usage or governance friction (anti-human/over-engineered workflows, unactionable errors, broken UI/task states, config/env/doc drift, weak diagnosability), missing negative/regression tests or tautological mocks, or unverified high-impact suspects (`[Needs Runtime Check]`).
 - **P2 (Polish)**: Minor naming, readability, or optional micro-improvements.
 - **SPEC (Needs Product Confirmation)**: Suspicious or inconsistent existing behavior whose **business rule** is unconfirmed by docs/tests (not clear technical bugs).
-- **ARCH (Structural Refactor)**: Compensating wrapper layers piling onto a flawed core where targeted patches will only add complexity.
+- **ARCH (Structural Refactor)**: Flawed cores buried under symptom patches, systemic split sources of truth / multi-headed subsystems, collapsible ceremony layers, or entrenched legacy/duplicate subsystems where patching only adds complexity and decisive core replacement or cut-and-convergence is cleaner.
 - **DEBT (Pre-Existing, Out of Scope)**: Untouched sibling issues outside the active change/feature boundary surfaced by Peer Sweep.
 
 Return findings as **structured internal evidence** for the parent session. Do **NOT** write the user-facing report here, and do **NOT** paste this schema into the user-facing output. The parent session rewrites it through [user-report-format.md](./user-report-format.md).
