@@ -40,7 +40,7 @@ Cap concurrent subagents (default **max 4–5 concurrent reviewers**; batch larg
   - Data consistency, transactions & migrations
   - Error handling, resilience bounds, runtime lifecycle & operational recovery
   - Single source of truth, real-user contract consistency & doc-to-code drift (UI, API, CLI)
-  - Reachability, deletability & bloat mass (entrypoint-outward dead/test-only islands, collapsible indirection layers, superseded duplicate capabilities, and high-churn symptom-patch magnets)
+  - Reachability, deletability & bloat mass (entrypoint-outward dead/test-only islands, collapsible indirection layers, superseded duplicate capabilities, copy-pasted sibling flows missing shared abstractions, and high-churn symptom-patch magnets)
   - Test health & CI/release safety
 
 ## 5. Evidence-Backed Risk Rating Scale
