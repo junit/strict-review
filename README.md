@@ -146,7 +146,8 @@ strict-review/
 │   └── cross-model.md                # Cross-model preflight, read-only runners & temp-file cleanup
 ├── manage.sh                         # Portable Bash 3.2+ symlink installer/uninstaller/status CLI
 └── tests/
-    └── manage.test.sh                # 55-assertion test suite for manage.sh
+    ├── manage.test.sh                # Regression test suite for manage.sh
+    └── validate-skill.py             # Strict metadata & Markdown link validator
 ```
 
 ---
@@ -154,8 +155,11 @@ strict-review/
 ## Development & Testing
 
 ```bash
+bash -n manage.sh tests/manage.test.sh
 bash tests/manage.test.sh
 shellcheck manage.sh tests/manage.test.sh
+python3 tests/validate-skill.py --self-test
+python3 tests/validate-skill.py
 ```
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidelines.

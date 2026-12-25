@@ -3,15 +3,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH="" cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SKILL_DIR="${SCRIPT_DIR}"
-SKILL_REAL=""
-
-AGENTS_SKILLS="${STRICT_REVIEW_AGENTS_SKILLS:-${HOME}/.agents/skills}"
-CLAUDE_SKILLS="${STRICT_REVIEW_CLAUDE_SKILLS:-${HOME}/.claude/skills}"
-PI_SKILLS="${STRICT_REVIEW_PI_SKILLS:-${HOME}/.pi/agent/skills}"
-FACTORY_SKILLS="${STRICT_REVIEW_FACTORY_SKILLS:-${HOME}/.factory/skills}"
+SKILL_REAL="${SKILL_DIR}"
 
 ALL_RUNTIMES=(agents claude pi factory)
 FORCE_REPLACE=0
+UNINSTALL_REMOVED=0
+UNINSTALL_SKIPPED=0
 
 usage() {
   cat <<'EOF'
@@ -50,27 +47,61 @@ die() {
 
 canon_path() {
   local p="$1"
-  if command -v python3 >/dev/null 2>&1; then
-    python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$p"
-  elif command -v realpath >/dev/null 2>&1; then
-    realpath "$p" 2>/dev/null || realpath -m "$p" 2>/dev/null || { [[ -L "$p" ]] && readlink "$p"; }
-  elif [[ -d "$p" ]]; then
-    (CDPATH="" cd -- "$p" && pwd -P)
-  elif [[ -L "$p" ]]; then
-    readlink "$p"
-  else
-    die "python3 or realpath is required to resolve paths"
+  if [[ -d "$p" ]] && (CDPATH="" cd -- "$p" && pwd -P) 2>/dev/null; then
+    return 0
   fi
+  if command -v realpath >/dev/null 2>&1; then
+    if realpath "$p" 2>/dev/null || realpath -m "$p" 2>/dev/null; then
+      return 0
+    fi
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    if python3 -I -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$p" 2>/dev/null; then
+      return 0
+    fi
+  fi
+  if [[ -L "$p" ]]; then
+    readlink "$p"
+    return 0
+  fi
+  die "Unable to resolve path: $p"
 }
 
 runtime_target() {
-  case "$1" in
-    agents) printf '%s\n' "${AGENTS_SKILLS}/strict-review" ;;
-    claude) printf '%s\n' "${CLAUDE_SKILLS}/strict-review" ;;
-    pi) printf '%s\n' "${PI_SKILLS}/strict-review" ;;
-    factory) printf '%s\n' "${FACTORY_SKILLS}/strict-review" ;;
-    *) die "Unknown runtime: $1" ;;
+  local rt="$1"
+  local override="" rel="" env_name=""
+  case "${rt}" in
+    agents)
+      env_name="STRICT_REVIEW_AGENTS_SKILLS"
+      override="${STRICT_REVIEW_AGENTS_SKILLS:-}"
+      rel=".agents/skills"
+      ;;
+    claude)
+      env_name="STRICT_REVIEW_CLAUDE_SKILLS"
+      override="${STRICT_REVIEW_CLAUDE_SKILLS:-}"
+      rel=".claude/skills"
+      ;;
+    pi)
+      env_name="STRICT_REVIEW_PI_SKILLS"
+      override="${STRICT_REVIEW_PI_SKILLS:-}"
+      rel=".pi/agent/skills"
+      ;;
+    factory)
+      env_name="STRICT_REVIEW_FACTORY_SKILLS"
+      override="${STRICT_REVIEW_FACTORY_SKILLS:-}"
+      rel=".factory/skills"
+      ;;
+    *)
+      die "Unknown runtime: ${rt}"
+      ;;
   esac
+
+  if [[ -n "${override}" ]]; then
+    printf '%s\n' "${override}/strict-review"
+    return 0
+  fi
+  [[ -n "${HOME:-}" ]] || die "HOME is not set; set HOME or ${env_name}"
+  printf '%s\n' "${HOME}/${rel}/strict-review"
 }
 
 validate_runtimes() {
@@ -130,8 +161,10 @@ uninstall_one() {
     current="$(canon_path "${target}")" || return 1
     if [[ "${current}" == "${SKILL_REAL}" ]]; then
       rm -f "${target}" || return 1
+      UNINSTALL_REMOVED=$((UNINSTALL_REMOVED + 1))
       echo "[OK] ${runtime}: removed ${target}"
     else
+      UNINSTALL_SKIPPED=$((UNINSTALL_SKIPPED + 1))
       echo "[SKIP] ${runtime}: not managed by this repo (-> ${current})"
     fi
     return 0
@@ -169,7 +202,7 @@ status_one() {
 
 main() {
   if [[ $# -eq 0 ]]; then
-    usage
+    usage >&2
     exit 2
   fi
 
@@ -182,6 +215,15 @@ main() {
 
   local command="$1"
   shift
+
+  case "${command}" in
+    install|uninstall|status) ;;
+    *)
+      echo "[ERROR] Unknown command: ${command}" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
 
   local runtimes_arg="all"
   local runtimes_seen=0
@@ -214,36 +256,50 @@ main() {
 
   [[ -n "${runtimes_arg}" ]] || die "Runtime list cannot be empty"
 
-  local runtimes=()
+  local raw_runtimes=()
   if [[ "${runtimes_arg}" == "all" ]]; then
-    runtimes=("${ALL_RUNTIMES[@]}")
+    raw_runtimes=("${ALL_RUNTIMES[@]}")
   else
     if [[ "${runtimes_arg}" == ,* || "${runtimes_arg}" == *, || "${runtimes_arg}" == *,,* ]]; then
       die "Invalid runtime list: ${runtimes_arg}"
     fi
-    IFS=',' read -r -a runtimes <<< "${runtimes_arg}"
-    [[ ${#runtimes[@]} -gt 0 ]] || die "Runtime list cannot be empty"
+    IFS=',' read -r -a raw_runtimes <<< "${runtimes_arg}"
+    [[ ${#raw_runtimes[@]} -gt 0 ]] || die "Runtime list cannot be empty"
   fi
-  validate_runtimes "${runtimes[@]}"
 
-  case "${command}" in
-    install|uninstall|status) ;;
-    *)
-      usage
-      exit 2
-      ;;
-  esac
+  local expanded_runtimes=() rt
+  for rt in "${raw_runtimes[@]}"; do
+    if [[ "${rt}" == "all" ]]; then
+      expanded_runtimes+=("${ALL_RUNTIMES[@]}")
+    else
+      expanded_runtimes+=("${rt}")
+    fi
+  done
+  validate_runtimes "${expanded_runtimes[@]}"
+
+  local runtimes=() existing seen
+  for rt in "${expanded_runtimes[@]}"; do
+    seen=0
+    if [[ ${#runtimes[@]} -gt 0 ]]; then
+      for existing in "${runtimes[@]}"; do
+        if [[ "${existing}" == "${rt}" ]]; then
+          seen=1
+          break
+        fi
+      done
+    fi
+    [[ "${seen}" -eq 0 ]] && runtimes+=("${rt}")
+  done
 
   if [[ "${FORCE_REPLACE}" -eq 1 && "${command}" != "install" ]]; then
     die "--force is only valid with the install command"
   fi
 
   [[ -f "${SKILL_DIR}/SKILL.md" ]] || die "SKILL.md not found in ${SKILL_DIR}"
-  SKILL_REAL="$(canon_path "${SKILL_DIR}")"
 
   case "${command}" in
     install)
-      local failed=0 rt
+      local failed=0
       for rt in "${runtimes[@]}"; do
         install_one "${rt}" || failed=1
       done
@@ -251,15 +307,19 @@ main() {
       echo "[DONE] strict-review installed for: ${runtimes[*]}"
       ;;
     uninstall)
-      local failed=0 rt
+      local failed=0
       for rt in "${runtimes[@]}"; do
         uninstall_one "${rt}" || failed=1
       done
       [[ "${failed}" -eq 0 ]] || exit 1
-      echo "[DONE] strict-review uninstalled for: ${runtimes[*]}"
+      if [[ "${UNINSTALL_REMOVED}" -eq 0 && "${UNINSTALL_SKIPPED}" -gt 0 ]]; then
+        echo "[DONE] no managed symlinks removed (all requested runtimes skipped)"
+      else
+        echo "[DONE] strict-review uninstalled for: ${runtimes[*]}"
+      fi
       ;;
     status)
-      local failed=0 rt
+      local failed=0
       for rt in "${runtimes[@]}"; do
         status_one "${rt}" || failed=1
       done

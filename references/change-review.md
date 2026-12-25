@@ -14,12 +14,13 @@ Use when auditing staged changes, working-tree changes, a commit, a branch range
        - Clean feature branch -> `git diff <base>...HEAD`.
   4. **Commit or range** -> single commit (`git show <sha>`), three-dot range (`git diff <ref>...<tip>`), or two-dot range (`git diff <ref1>..<ref2>`).
   5. **PR / MR ref** -> `gh pr diff <ref>` / `glab mr diff <ref>` (read-only); if falling back to local `git diff <base>...<pr-head>`, first verify `<pr-head>` exists locally (or ask the user to fetch/confirm it) and **never** substitute the local checkout's `HEAD`.
+- **Bare `change` default** (when user invokes `change` with no ref/flag, or confirms *"按 `change` 审当前改动"*): dirty default branch -> Shape 2 (`git diff HEAD` + untracked); dirty feature branch -> Shape 3 (`git diff "$mb"` + untracked, stated explicitly in `Baseline`); clean feature branch -> Shape 3 (`git diff <base>...HEAD`); clean default branch -> `git show HEAD` (or ask if ambiguous).
 - **Base resolution order** (for branch or PR/MR comparisons):
   1. User-specified base ref/branch
   2. Target branch name's upstream tracking ref (`<branch>@{upstream}`, using the branch name—never a commit SHA) ONLY when it tracks a **different integration branch** (never `origin/<same-branch>`, which would silently drop already-pushed commits on that branch)
-  3. Repository default branch (`git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main` then `master`)
+  3. Repository default branch (`git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main` then `master`), **never** choosing a `<base>` that resolves to the same branch/ref as the target `<branch>` (if `origin/HEAD` is unset and target is `main`/`master`, check `origin/<branch>` when it differs, else fall through to Step 4 or single-branch fallback `git show HEAD`)
   4. If still ambiguous, ask one short question before diffing.
-- **Path scoping**: when explicit paths/modules are provided alongside change intent, scope the resolved diff command with `-- <paths>`.
+- **Path scoping**: when explicit paths/modules are provided alongside change intent, scope **both** the resolved diff command (`git diff ... -- <paths>`) **and** untracked listing (`git ls-files --others --exclude-standard -- <paths>`).
 - **Non-Git / clean single-branch fallback**: clean single-branch repo -> `git show HEAD`; non-Git -> explicit or recently modified files.
 - **Supporting signals** (strictly read-only; no auto-fix, file-mutating, or cache-writing flags like incremental build caches):
   - `git diff --stat`, changed/untracked file list (note UI/view/layout/styling files)
@@ -35,6 +36,7 @@ Use when auditing staged changes, working-tree changes, a commit, a branch range
 ## 3. Change-Specific Audit Focus
 
 Apply all 4 phases and 4 lenses in [review-rubric.md](./review-rubric.md), with diff-specific discipline:
+- **Audited-snapshot reading**: Whenever `<tip>` differs from the active working tree on disk (`--staged` with unstaged edits, non-checked-out `<branch>`, commit/range, or PR/MR), reviewers and parent reconciliation MUST inspect surrounding code and callers from the audited snapshot (`git show <tip>:<path>` / `git grep ... <tip>`, `git show :<path>` for `--staged`, or a temporary read-only `git worktree`)—never silently from mismatched disk files. For remote PR/MR diffs whose `<pr-head>` is not fetched locally, record surrounding-file verification as partial under `Coverage`.
 - Formulate the expected contract shape **before judging hunks or diff lines**.
 - Check **asymmetric changes**: whenever a diff alters one side of a paired contract or lifecycle, verify the other side—write vs. read/cache invalidation, producer vs. consumer, forward path vs. rollback/replay/jobs, and rolling-deploy coexistence with prior versions.
 - Check **unjustified bloat & symptom-patch accretion** introduced by the change (unreferenced compatibility shims, collapsible pass-through wrappers, speculative abstractions, copy-pasted sibling logic that should share an abstraction, or new band-aids/special-case workarounds piled onto an already-flawed core—when the diff itself is patching around a broken design, raise `ARCH` to fix the core instead of merely polishing the workaround).

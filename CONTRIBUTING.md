@@ -13,6 +13,7 @@ Keep the single-ownership structure across files intact instead of duplicating r
 - `references/feature-review.md`, `references/project-review.md`, `references/change-review.md` — mode-specific discovery, partitioning, and audit focus.
 - `references/cross-model.md` — read-only cross-model adversarial review runner configuration and preflight rules.
 - `manage.sh` — symlink installer/uninstaller/status manager across supported skill runtimes.
+- `tests/validate-skill.py` — strict frontmatter/YAML metadata and relative Markdown link validator (with `--self-test`).
 
 ## Guidelines
 
@@ -26,8 +27,11 @@ Keep the single-ownership structure across files intact instead of duplicating r
 Run the test suite and lint checks locally:
 
 ```bash
+bash -n manage.sh tests/manage.test.sh
 bash tests/manage.test.sh
 shellcheck manage.sh tests/manage.test.sh
+python3 tests/validate-skill.py --self-test
+python3 tests/validate-skill.py
 ```
 
-Ensure all relative Markdown links across `SKILL.md`, `README*.md`, and `references/*.md` resolve to valid files.
+Ensure all relative Markdown links across `SKILL.md`, `README*.md`, and `references/*.md` resolve within the repository.

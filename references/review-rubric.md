@@ -91,6 +91,7 @@ Return findings as **structured internal evidence** for the parent session. Do *
 - **Impact & peers**: <...>
 - **Fix**: <...>
 - **Verification**: <...>
+- **Deletion check** (only for deletion/dead-code claims): `Callers found: ...` -> `Safe to delete: YES / Needs human check (external contract)`
 
 ### P2-1
 - **Severity**: P2
@@ -106,8 +107,12 @@ Return findings as **structured internal evidence** for the parent session. Do *
 - **Question to confirm**: <what product/business expectation needs clarification>
 
 ### ARCH-1 (structural flaw: symptom patches, split truth, ceremony layers, or legacy/duplicate subsystems)
+- **Internal headline**: <short structural label for reconciliation>
+- **Location**: `path/to/file:10-80`
+- **Evidence**: `[Verified: static-trace]` | `[Verified: runtime]`
 - **Core problem**: <structural failure mode and why patching adds complexity>
 - **Cleaner path**: <how to replace the core, collapse layers, or cut and converge>
+- **Deletion check** (only for cut/delete subsystems): `Callers found: ...` -> `Safe to delete: YES / Needs human check (external contract)`
 
 ### DEBT-1 (pre-existing, out of scope)
 - **Location**: `other/file.ext:10`

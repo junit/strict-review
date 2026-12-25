@@ -146,7 +146,8 @@ strict-review/
 │   └── cross-model.md                # 跨模型预检、只读运行器配置与临时文件清理
 ├── manage.sh                         # 兼容 Bash 3.2+ 的多运行时软链接管理脚本
 └── tests/
-    └── manage.test.sh                # 覆盖 55 项断言的 manage.sh 回归测试集
+    ├── manage.test.sh                # manage.sh 回归测试集
+    └── validate-skill.py             # 严格元数据与 Markdown 链接校验器
 ```
 
 ---
@@ -154,8 +155,11 @@ strict-review/
 ## 开发与测试
 
 ```bash
+bash -n manage.sh tests/manage.test.sh
 bash tests/manage.test.sh
 shellcheck manage.sh tests/manage.test.sh
+python3 tests/validate-skill.py --self-test
+python3 tests/validate-skill.py
 ```
 
 参与贡献请参阅 [CONTRIBUTING.md](./CONTRIBUTING.md)。
