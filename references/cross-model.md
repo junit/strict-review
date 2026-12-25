@@ -16,8 +16,8 @@ Create `SPEC_FILE=$(mktemp "${TMPDIR:-/tmp}/strict-review.XXXXXX")`.
 Include ONLY:
 - Read-only reviewer constraint ("Do NOT modify any files.")
 - Active review mode (`feature` | `project` | `change`) and its mode-specific scope packet:
-  - `feature`: Feature Map, expected behavior anchors (or "no spec found"), assigned flow/slice, and focus areas
-  - `project`: Architecture Summary, depth tier (`quick`/`deep`), selected 1–3 end-to-end user journeys, reviewer role (`subsystem owner` / `journey owner` / `cross-cutting sweep`), assigned scope, and explicit exclusions
+  - `feature`: Feature Map (including shared state & implicit triggers when present), expected behavior anchors (or "no spec found"), assigned flow/slice, and focus areas
+  - `project`: Architecture Summary (including live entrypoints, canonical stores, and module mass), depth tier (`quick`/`deep`), selected 1–3 end-to-end user journeys, reviewer role (`subsystem owner` / `journey owner` / `cross-cutting sweep`), assigned scope, and explicit exclusions
   - `change`: `Baseline` (resolved `<base>` / `<tip>` and exact diff/PR command), exact diff/stat/log output (pre-injected for runners without Bash access), **explicit untracked file list/contents**, supporting signals, and 1–2 line factual goal (omit authoring justifications)
 - Attached screenshot paths (if `ui`)
 - Full contents of [review-rubric.md](./review-rubric.md) plus the active mode playbook (`feature-review.md` / `project-review.md` / `change-review.md`)

@@ -56,7 +56,7 @@ Audit UI files statically by default. Only when the user passes `ui` (or layout 
 
 ## 4. Reconcile, Rewrite & Post-Approval Guardrails
 
-1. **Reconcile (strictly read-only)**: Reviewer output is **evidence, not verdict**. Do **NOT** edit files during review. Re-verify each candidate against actual source code, deduplicate multi-subagent findings into **one unified set** with globally unique IDs (`P0-1`, `P1-1`, `P2-1`, `SPEC-1`, `ARCH-1`, `DEBT-1`), and reconcile `Coverage` across all slices.
+1. **Reconcile (strictly read-only)**: Reviewer output is **evidence, not verdict**. Do **NOT** edit files during review. Re-verify each candidate against actual source code; **synthesize across slices** (promote recurring local `P1` symptoms across subsystems/flows into one unified root-cause `P0` or `ARCH` when they share an architectural failure); resolve multi-reviewer or cross-model disagreements by re-falsifying against source/runtime evidence (never average or blindly defer); merge shared root causes and prune low-signal nitpicks; assign globally unique IDs (`P0-1`, `P1-1`, `P2-1`, `SPEC-1`, `ARCH-1`, `DEBT-1`); and reconcile `Coverage` across all slices.
 2. **Rewrite for the user**: Load [references/user-report-format.md](./references/user-report-format.md) and apply its **Mandatory Rewrite Gate**, mode-aware template, Final Checklist, and language-matched **Closing Prompt**. Never paste the internal rubric schema into user-facing output.
 3. **Shared post-approval edit guardrails** (applies to EVERY mode that can apply edits — `change` and `feature`; `project` mode is strictly read-only):
    - `all` means **confirmed `P0` + `P1` ONLY**—never include `P2`, `SPEC`, or `ARCH` under `all` without explicit IDs/confirmation.

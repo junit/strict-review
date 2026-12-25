@@ -15,6 +15,8 @@ Map the feature's actual execution and data flows across present layers. Do **no
 
 `User Entry -> UI / Client -> API / Transport -> Domain / Service -> Data / Cache -> Async / Jobs -> UI State`
 
+Also record **Shared State & Implicit Triggers** whenever present: canonical state writers/readers across flows plus hooks, reactive effects, event listeners, or async callbacks that mutate or react to the feature's state outside the straight-line path.
+
 Tag every node with one status:
 - `confirmed` — verified directly in source code
 - `inferred` — referenced or implied; aim to resolve to `confirmed` or `unknown` during audit, and retain `inferred` only when evidence remains indirect

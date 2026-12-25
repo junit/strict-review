@@ -9,7 +9,7 @@ Resolve depth tier explicitly and state it in the report opening (repos with `> 
 - **`deep`** = Tier 1 + Tier 2 subsystems + 2–3 critical end-to-end user journeys + cross-cutting sweep.
 
 Perform a **shallow inventory** (strictly read-only):
-- Languages, frameworks, build/package manifests, entrypoints, module layout, test suites, docs/ADRs, and deploy/CI configs.
+- Languages, frameworks, build/package manifests, live entrypoints, module layout with rough size/file-count distribution, test suites, docs/ADRs, and deploy/CI configs.
 - Identify **generated, vendored, and third-party** directories to exclude upfront.
 - If inside a Git repo, inspect recent churn hotspots (e.g., `git log --format= --name-only -n 100`) to locate active/fragile areas.
 
@@ -17,6 +17,7 @@ Perform a **shallow inventory** (strictly read-only):
 
 Produce a concise **Architecture Summary** (shared with all subagents):
 - Core subsystems and their responsibilities/dependencies.
+- **Shared coordinates for downstream sweeps**: live entrypoints (routes, jobs, CLIs, public exports), canonical data/state stores & shared caches/buses, and rough module mass (so reachability and multi-source reconciliation subagents share one repo-wide map).
 - High-risk boundaries: external entrypoints, auth/permissions, money/billing/data mutation paths, shared core libraries (high fan-in), and high-churn modules.
 - **1–3 critical end-to-end user journeys** (e.g. auth/login, checkout/billing, core read/write pipeline) that cross subsystem boundaries.
 

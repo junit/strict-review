@@ -11,8 +11,8 @@ This file is the **single source of truth** for the user-facing output contract 
    - **Layer 2 (Impact blockquote)**: `> **问题与影响**：...` / `> **What happens & impact**：...` — 1–2 plain sentences covering trigger condition, direct consequence, and affected callers/users without repeating the headline.
    - **Layer 3 (2-bullet action list)**: `- **怎么改**：...` and `- **怎么验**：...` / `- **How to fix**：...` and `- **How to verify**：...`.
 4. **Visual weight hierarchy & lightweight badges.** Separate priority tiers visually using semantic circle badges: `🔴` (`P0`), `🟠` (`P1`), `🟣` (`ARCH`), `🔵` (`SPEC`), and `⚪` (low-noise footer grouping `P2`, `DEBT`, and `覆盖情况` / `Coverage`). If the user asks for plain text or no emoji, downgrade cleanly to `[阻断]`, `[建议]`, `[结构]`, `[待确认]`, `[补充]` (English: `[Blocker]`, `[Should fix]`, `[Architecture]`, `[Confirm]`, `[Notes]`).
-5. **Uniform `ARCH` and `SPEC` blocks.** Support multiple `ARCH` and `SPEC` items cleanly. Each `ARCH` item uses a bold `` `ARCH-n` <title> `` (`path/to/file:line`) heading with two sub-bullets: `现状` (`Current`) and `建议` (`Suggested`). Each `SPEC` item uses `` `SPEC-n` <question> `` (`path/to/file:line`) with a concise summary of current code behavior and what business rule needs confirmation.
-6. **Ban raw internal labels; translate verification tags.** Never emit `[Lens X]`, `[Verified: ...]`, or raw rubric section headings in user-facing text. Translate `[Verified: static-trace]` -> `已核代码` / `checked against source`, `[Verified: runtime]` -> `已运行验证` / `verified by running`, and `[Needs Runtime Check]` -> `待运行确认` / `needs runtime check`.
+5. **Uniform `ARCH` and `SPEC` blocks.** Support multiple `ARCH` and `SPEC` items cleanly. Each `ARCH` item uses a bold `` `ARCH-n` <title> `` (`path/to/file:line`) heading covering any structural flaw (piled-on symptom patches, split sources of truth, collapsible ceremony layers, or obsolete/duplicate subsystems) with two sub-bullets: `现状` (`Current`) and `建议` (`Suggested`). Each `SPEC` item uses `` `SPEC-n` <question> `` (`path/to/file:line`) with a concise summary of current code behavior and what business rule needs confirmation.
+6. **Ban raw internal labels; translate verification tags.** Never emit `[Lens X]`, `[Verified: ...]`, or raw rubric section headings in user-facing text. Translate `[Verified: static-trace]` -> `已核代码` / `checked against source`, `[Verified: runtime]` -> `已运行验证` / `verified by running`, and `[Needs Runtime Check]` -> `待运行确认` / `needs runtime check`. For dead-code/deletion findings, always translate `Deletion check` into plain words instead of dropping or leaking raw labels: `Safe to delete: YES` -> `已核无活调用，可安全清理` / `no live callers found, safe to delete`; `Needs human check (external contract)` -> `涉及对外契约，删前需人工确认` / `external contract—confirm before deleting`.
 7. **Explain terms; analogies are optional.** Explain a technical term the first time it appears. Add a short everyday analogy only when the mechanism is genuinely hard to picture. Never force an analogy, and never use a patronizing tone.
 8. **Omit empty sections, but always be honest about coverage.** Skip empty finding sections (`P0`/`P1`/`ARCH`/`SPEC`/`P2`/`DEBT`). Always include **覆盖情况** / **Coverage** inside the `⚪` footer: `feature` and `project` modes MUST list both `已覆盖` (`Reviewed`) and `未覆盖 / 排除` (`Not reviewed / Excluded`); `change` mode MUST list `比较基线` (`Baseline`) and any truncation/unreadable gaps. In `project` mode, `风险总览` (`Risk profile`) uses one row per dimension and every rated row MUST cite at least one `file:line` anchor (otherwise mark `未覆盖` / `Not Covered`).
 
@@ -161,6 +161,7 @@ Include only the sections and mode-specific blocks that apply.
 ### 功能地图（仅 feature 模式；多流程可分条列出并标出分支/异常路径）
 - **流程 1**：入口 -> 页面/组件 -> 接口 -> 服务 -> 存储/缓存 -> 异步任务 -> 界面状态
   - 节点状态标注：`已核代码` / `推断` / `未找到` / `外部仓库或服务（仅审本地调用契约）`
+- **共享状态与隐式触发**（如有）：核心状态读写方、钩子/事件/异步回调
 
 ### 风险总览（仅 project 模式；每个维度独立一行，每行必须带 file:line 锚点，否则标“未覆盖”）
 | 维度 | 状态 | 依据 |
@@ -200,9 +201,9 @@ Include only the sections and mode-specific blocks that apply.
 
 ### 🟣 结构建议 & 🔵 待确认业务规则
 
-- **`ARCH-1` <为什么外围补丁越加越多>**（`path/to/file:10-80`）
-  - **现状**：<当前层层包装/兜底的症状>
-  - **建议**：<删掉哪几层，如何收口或直接替换>
+- **`ARCH-1` <结构硬伤一句话（如补丁堆叠 / 多头管理 / 多余中间层 / 可整块退场的旧模块）>**（`path/to/file:10-80`）
+  - **现状**：<当前结构问题与演化阻力>
+  - **建议**：<收敛、折叠、整块删除或替换核心的具体路径>
 - **`SPEC-1` <需要产品/业务方拍板的问题>**（`path/to/file:80-95`）
   - 代码当前<这样处理>，但仓库里没有文档或测试说明预期规则，需确认是否符合业务约定。
 
@@ -245,6 +246,7 @@ Include only the sections and mode-specific blocks that apply.
 ### Feature map (feature mode only; one chain per key flow with branch/error paths)
 - **Flow 1**: Entry -> UI/Client -> API -> Service -> Data/Cache -> Async -> UI State
   - Node status: `checked` / `inferred` / `unknown` / `external contract only`
+- **Shared state & implicit triggers** (if any): canonical writers/readers, hooks/events/async callbacks
 
 ### Risk profile (project mode only; one row per dimension; every rated row requires a file:line anchor)
 | Dimension | Rating | Evidence |
@@ -284,9 +286,9 @@ Include only the sections and mode-specific blocks that apply.
 
 ### 🟣 Structural suggestions & 🔵 Needs product confirmation
 
-- **`ARCH-1` <why outer patches keep piling up>** (`path/to/file:10-80`)
-  - **Current**: <how wrapper layers compensate around a flawed core>
-  - **Suggested**: <which layers to remove and what to replace them with>
+- **`ARCH-1` <one-line structural flaw (e.g., symptom-patch pileup / split truth / collapsible layers / legacy subsystem to cut)>** (`path/to/file:10-80`)
+  - **Current**: <structural failure mode and why patching keeps adding friction>
+  - **Suggested**: <concrete path to replace the core, collapse layers, or cut and converge>
 - **`SPEC-1` <question for product/business owners>** (`path/to/file:80-95`)
   - The code currently does <X>, with no doc or test confirming whether this is intended.
 
@@ -353,7 +355,7 @@ Before sending, verify:
 - [ ] Opening conclusion card matches the active mode, qualifies scope when coverage is partial/degraded, has no `Verdict`, `P0/P1/P2`, or symbol opener, and includes counts + top priority.
 - [ ] Overview table appears whenever `P0`, `P1`, `ARCH`, or `SPEC` findings exist (and is omitted otherwise).
 - [ ] Every `P0`/`P1` finding uses the 3-layer block (`ID` + scenario headline, `path:line · status` metadata line, impact blockquote, fix + verify bullets) separated by `---`.
-- [ ] No raw internal labels (`[Lens X]`, `[Verified: ...]`, internal rubric headings) appear in user-facing text.
+- [ ] No raw internal labels (`[Lens X]`, `[Verified: ...]`, internal rubric headings) appear in user-facing text, and deletion findings state their translated deletion-safety check (`可安全清理` / `删前需人工确认`).
 - [ ] Terms are explained on first use; analogies are optional and never patronizing.
 - [ ] Empty finding sections are omitted; `⚪` footer always includes honest **覆盖情况 / Coverage** (`已覆盖` and `未覆盖 / 排除` for `feature`/`project`; `比较基线` and gaps for `change`), and `project` uses one row per dimension with mandatory `file:line` anchors (or `未覆盖` / `Not Covered`).
 - [ ] Closing prompt is formatted as a concise bulleted command menu matching the active mode and report language, omitting commands for absent finding categories.

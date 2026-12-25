@@ -27,7 +27,7 @@ Generic "review my code" prompts tend to nitpick style, miss cross-layer bugs, h
   2. **Four Orthogonal Lenses** — (1) Correctness, State, Resilience & Security; (2) Architecture, Data Models, Algorithms, Operability & Governance; (3) Necessity, Illusion-of-Working & Verification Quality; (4) Code Clarity & Real-User Friction (UI, API, CLI & Workflows).
   3. **Peer Sweep** — search sibling modules for systemic issues while keeping untouched pre-existing locations isolated in `DEBT`.
   4. **Falsification Gate** — actively try to disprove every candidate defect; tag findings as static-trace verified, runtime verified, or needs runtime check (unverified findings can never be rated `P0`); separate unconfirmed business rules (`SPEC`) from clear technical bugs.
-- **Mandatory Plain-Language Rewrite Gate**: Internal evidence stays internal. User-facing reports lead with a conclusion card, a 5-second overview table, concise 3-layer finding blocks, and an honest `Coverage` footer (in Chinese or English, matching your language).
+- **Mandatory Plain-Language Rewrite Gate**: Internal evidence stays internal (including cross-slice root-cause synthesis and plain-language deletion-safety checks). User-facing reports lead with a conclusion card, a 5-second overview table, concise 3-layer finding blocks, and an honest `Coverage` footer (in Chinese or English, matching your language).
 - **Post-Approval Edit Guardrails**: Never edits files during review. After approval, `all` applies confirmed `P0` + `P1` only (never `P2`, `SPEC`, or `ARCH`), enforces clean checkout / worktree checks, and follows minimal-diff anti-regression discipline. `project` mode is strictly read-only.
 
 ---
